@@ -49,7 +49,7 @@ test.describe('FlowSync — Public & User Features', () => {
     await page.goto(`${FRONTEND_URL}/terms`);
     await expect(page.locator('body')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Terms of Service' })).toBeVisible();
-    await expect(page.getByText('Using FlowSync')).toBeVisible();
+    await expect(page.getByText('Using FlowSync', { exact: true }).first()).toBeVisible();
   });
 
   /* ---- Public Backend API Checks ---- */
