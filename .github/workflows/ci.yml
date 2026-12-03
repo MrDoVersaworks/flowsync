@@ -27,6 +27,8 @@ jobs:
     env:
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/flowsync_ci
       NODE_ENV: test
+      JWT_SECRET: flowsync-ci-jwt-secret-not-used-in-production
+      AES_KEY: flowsync-ci-aes-key-not-used-in-production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
