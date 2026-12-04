@@ -1,5 +1,6 @@
 'use client';
 
+import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Layout, ArrowRight, Loader2, Sparkles, Trash2, Info, Users, Copy, Check, Compass, ChevronRight, X } from 'lucide-react';
@@ -114,6 +115,7 @@ export default function WorkspacesPage() {
   };
 
   const retrySessionRestore = async () => {
+    setSessionReady(false);
     setSessionRestoreError(false);
     try {
       await refreshAccessToken();
