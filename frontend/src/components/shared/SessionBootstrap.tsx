@@ -2,19 +2,21 @@
 
 import { useEffect } from 'react';
 import axios from 'axios';
+import { refreshAccessToken } from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
 
-const API_URL = ((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '') + '/api');
-
 export default function SessionBootstrap() {
-  const setAuth = useAuthStore((state) => state.setAuth);
   const clearAuth = useAuthStore((state) => state.clearAuth);
 
   useEffect(() => {
-    axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true })
-      .then(({ data }) => setAuth(data.user, data.accessToken))
-      .catch(() => clearAuth());
-  }, [setAuth, clearAuth]);
+    refreshAccessToken().catch((error: unknown) => {
+      // Only an explicit authentication rejection invalidates the local session.
+      // Network/server failures are transient and must not erase persisted user state.
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        clearAuth();
+      }
+    });
+  }, [clearAuth]);
 
   return null;
 }

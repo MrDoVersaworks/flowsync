@@ -26,6 +26,13 @@ router.post('/login', validate(loginSchema), asyncHandler(async (req: Request, r
 
 router.post('/refresh', asyncHandler(async (req: Request, res: Response) => {
   const rawToken = req.cookies?.[getRefreshCookieName()];
+  if (!rawToken) {
+    res.status(401).json({
+      success: false,
+      error: { code: 'AUTH_INVALID_TOKEN', message: 'Refresh session is missing or expired.' },
+    });
+    return;
+  }
   const result = await refreshAccessToken(rawToken);
   setRefreshCookie(res, result.refreshToken);
   res.status(200).json({ success: true, user: result.user, accessToken: result.accessToken });
