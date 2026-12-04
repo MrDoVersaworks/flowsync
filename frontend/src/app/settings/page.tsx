@@ -24,7 +24,7 @@ import {
 import { motion } from 'framer-motion';
 
 export default function SettingsPage() {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isSessionReady, sessionRestoreError } = useAuthStore();
   const [apiKey, setApiKey] = useState('');
   const [geminiModel, setGeminiModel] = useState('gemini-1.5-flash');
   const [hasApiKey, setHasApiKey] = useState(false);
@@ -45,10 +45,17 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    if (mounted && !isAuthenticated) {
-      router.push('/login');
+    if (!mounted || !isSessionReady) return;
+
+    if (sessionRestoreError) {
+      router.replace('/workspaces');
+      return;
     }
-  }, [mounted, isAuthenticated, router]);
+
+    if (!isAuthenticated) {
+      router.replace('/login');
+    }
+  }, [mounted, isAuthenticated, isSessionReady, sessionRestoreError, router]);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -66,10 +73,10 @@ export default function SettingsPage() {
       }
     };
 
-    if (mounted && isAuthenticated) {
+    if (mounted && isSessionReady && !sessionRestoreError && isAuthenticated) {
       fetchSettings();
     }
-  }, [mounted, isAuthenticated]);
+  }, [mounted, isAuthenticated, isSessionReady, sessionRestoreError]);
 
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
