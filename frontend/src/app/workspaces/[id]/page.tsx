@@ -25,7 +25,7 @@ export default function WorkspacePage() {
   const [isIncepting, setIsIncepting] = useState(false);
   const [activeMinds, setActiveMinds] = useState<{ userId: string, name: string, socketId: string }[]>([]);
   const [mounted, setMounted] = useState(false);
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, isSessionReady, sessionRestoreError } = useAuthStore();
   const userRole = activeWorkspace?.members?.find(m => m.user_id === user?.id)?.role;
   const isViewer = userRole === 'viewer';
   const canManageMembers = activeWorkspace?.owner_id === user?.id;
@@ -53,8 +53,15 @@ export default function WorkspacePage() {
   }, []);
 
   useEffect(() => {
-    if (mounted && !isAuthenticated) {
-      router.push('/login');
+    if (!mounted || !isSessionReady) return;
+
+    if (sessionRestoreError) {
+      router.replace('/workspaces');
+      return;
+    }
+
+    if (!isAuthenticated) {
+      router.replace('/login');
       return;
     }
 
@@ -94,7 +101,7 @@ export default function WorkspacePage() {
       socketService.off(SocketEvent.PRESENCE_UPDATED);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [id, workspaces, mounted, isAuthenticated]);
+  }, [id, workspaces, mounted, isAuthenticated, isSessionReady, sessionRestoreError]);
 
   const handleAIInception = async (e: React.FormEvent) => {
     e.preventDefault();
