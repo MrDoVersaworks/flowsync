@@ -4,10 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npm run migrate:vercel; fi && next build",
+    "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "migrate:vercel": "cd ../backend && npm ci --include=dev --ignore-scripts && npm run migrate"
+    "lint": "eslint"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
