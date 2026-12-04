@@ -1,11 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
 
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
-if (process.env.NODE_ENV === 'production' && !configuredApiUrl) {
-  throw new Error('NEXT_PUBLIC_API_URL must be configured for production builds');
-}
-const API_URL = (configuredApiUrl || 'http://localhost:5000').replace(/\/$/, '') + '/api';
+const API_URL = '/api';
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -21,10 +17,13 @@ api.interceptors.request.use((config) => {
 
 let refreshPromise: Promise<string> | null = null;
 
-async function refreshAccessToken(): Promise<string> {
+export function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
-    refreshPromise = axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true })
+    refreshPromise = api.post('/auth/refresh')
       .then(({ data }) => {
+        if (!data?.accessToken || !data?.user) {
+          throw new Error('The refresh endpoint returned an incomplete session.');
+        }
         useAuthStore.getState().setAuth(data.user, data.accessToken);
         return data.accessToken as string;
       })
@@ -45,8 +44,11 @@ api.interceptors.response.use(
         const token = await refreshAccessToken();
         request.headers.Authorization = `Bearer ${token}`;
         return api(request);
-      } catch {
-        useAuthStore.getState().clearAuth();
+      } catch (refreshError) {
+        if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+          useAuthStore.getState().clearAuth();
+        }
+        return Promise.reject(refreshError);
       }
     }
 
