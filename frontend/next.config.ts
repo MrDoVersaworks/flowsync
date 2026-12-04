@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 import path from "path";
 
-const configuredApiOrigin = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+const configuredApiOrigin = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+  (process.env.NODE_ENV !== "production" ? "http://localhost:5000" : undefined);
 if (process.env.NODE_ENV === "production" && !configuredApiOrigin) {
   throw new Error("NEXT_PUBLIC_API_URL must be configured for production builds");
 }
