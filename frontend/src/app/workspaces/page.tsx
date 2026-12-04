@@ -1,10 +1,11 @@
 'use client';
 
+import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Layout, ArrowRight, Loader2, Sparkles, Trash2, Info, Users, Copy, Check, Compass, ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
-import { api } from '@/lib/api';
+import { api, refreshAccessToken } from '@/lib/api';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { toast } from 'react-hot-toast';
@@ -12,7 +13,7 @@ import { useRouter } from 'next/navigation';
 
 export default function WorkspacesPage() {
   const { workspaces, setWorkspaces, isLoading, setLoading } = useWorkspaceStore();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, isSessionReady, sessionRestoreError, setSessionRestoreError, setSessionReady, clearAuth } = useAuthStore();
   const [isCreating, setIsCreating] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
   const [joinCode, setJoinCode] = useState('');
@@ -28,7 +29,7 @@ export default function WorkspacesPage() {
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !isSessionReady || sessionRestoreError) return;
 
     if (!isAuthenticated) {
       router.push('/login');
@@ -48,7 +49,7 @@ export default function WorkspacesPage() {
     };
 
     fetchWorkspaces();
-  }, [mounted, isAuthenticated, router, setLoading, setWorkspaces]);
+  }, [mounted, isAuthenticated, isSessionReady, sessionRestoreError, router, setLoading, setWorkspaces]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +114,42 @@ export default function WorkspacesPage() {
     }
   };
 
-  if (!mounted) return null;
+  const retrySessionRestore = async () => {
+    setSessionReady(false);
+    setSessionRestoreError(false);
+    try {
+      await refreshAccessToken();
+      setSessionReady(true);
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        clearAuth();
+        router.replace('/login');
+        return;
+      }
+      setSessionRestoreError(true);
+      setSessionReady(true);
+    }
+  };
+
+  if (!mounted || !isSessionReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-10 h-10 text-accent-blue animate-spin" />
+      </div>
+    );
+  }
+
+  if (sessionRestoreError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="glass-card max-w-md w-full p-8 text-center">
+          <h1 className="text-xl font-bold text-foreground mb-3">Unable to restore your session</h1>
+          <p className="text-text-secondary mb-6">FlowSync could not reach the authentication service. Your saved sign-in state has not been cleared.</p>
+          <button onClick={retrySessionRestore} className="btn-primary px-6 py-3">Retry connection</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pt-20 md:pt-24 pb-20 px-4 md:px-6">

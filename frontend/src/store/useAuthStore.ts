@@ -12,8 +12,12 @@ interface AuthState {
   user: User | null;
   accessToken: string | null;
   isAuthenticated: boolean;
+  isSessionReady: boolean;
+  sessionRestoreError: boolean;
   setAuth: (user: User, accessToken: string) => void;
   clearAuth: () => void;
+  setSessionReady: (ready: boolean) => void;
+  setSessionRestoreError: (hasError: boolean) => void;
   updateUser: (user: Partial<User>) => void;
 }
 
@@ -23,12 +27,29 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       isAuthenticated: false,
+      isSessionReady: false,
+      sessionRestoreError: false,
 
       setAuth: (user, accessToken) =>
-        set({ user, accessToken, isAuthenticated: true }),
+        set({
+          user,
+          accessToken,
+          isAuthenticated: true,
+          isSessionReady: true,
+          sessionRestoreError: false,
+        }),
 
       clearAuth: () =>
-        set({ user: null, accessToken: null, isAuthenticated: false }),
+        set({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+          isSessionReady: true,
+          sessionRestoreError: false,
+        }),
+
+      setSessionReady: (isSessionReady) => set({ isSessionReady }),
+      setSessionRestoreError: (sessionRestoreError) => set({ sessionRestoreError }),
 
       updateUser: (updatedUser) =>
         set((state) => ({
